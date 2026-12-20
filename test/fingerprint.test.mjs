@@ -37,3 +37,24 @@ test('label is first error-ish line, ANSI stripped, <=120 chars', () => {
 test('normalize strips line:col and paths', () => {
   assert.equal(normalize('at f (/p/src/a.js:1:2)', '/p'), 'at f (src/a.js)');
 });
+
+test('label picks the real error, not runner metadata (node --test TAP)', () => {
+  const tap = `not ok 1 - hp
+  ---
+  duration_ms: 1.58215
+  location: '/tmp/demo/test/hp.test.js:3:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    13 !== 7
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'`;
+  assert.equal(fingerprint(tap, '/tmp/demo').label, 'Expected values to be strictly equal: 13 !== 7');
+});
+
+test('label prefers "XxxError: message" lines', () => {
+  const out = 'FAIL src/a.test.js\n  ● hp\n    TypeError: Cannot read properties of undefined';
+  assert.equal(fingerprint(out).label, 'TypeError: Cannot read properties of undefined');
+});
