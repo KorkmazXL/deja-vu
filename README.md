@@ -79,7 +79,7 @@ By default the ledger stays out of git: Déjà Vu writes `.dejavu/.gitignore` fo
 
 ## How rollback stays safe
 
-Known-good states are stored as git objects under `refs/dejavu/*`, labelled `deja-vu: known-good snapshot`. Your branches, history and stash list are never touched. Before a rollback, your current state is saved too, and Déjà Vu prints the command that brings it back.
+Known-good states are stored as git objects under `refs/dejavu/*`, labelled `deja-vu: known-good snapshot`. They include new files you haven't committed yet (anything not in `.gitignore`), and work even in a repo with no commits. Your branches, index, history and stash list are never touched, and ignored folders like `node_modules` are never captured or removed. Before a rollback, your current state is saved too — including files that the rollback removes — and Déjà Vu prints the command that brings it back.
 
 ## FAQ
 

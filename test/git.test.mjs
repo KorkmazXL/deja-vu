@@ -24,9 +24,22 @@ test('no git -> null', () => {
   assert.equal(describeRollback(tmp(), 'abc'), null);
 });
 
-test('clean repo -> HEAD', () => {
+test('clean repo -> snapshot with exactly HEAD\'s content', () => {
   const d = repo();
-  assert.equal(snapshotGood(d), git(d, 'rev-parse', 'HEAD'));
+  const ref = snapshotGood(d);
+  assert.equal(git(d, 'rev-parse', `${ref}^{tree}`), git(d, 'rev-parse', 'HEAD^{tree}'));
+});
+
+test('works from a subfolder of the repo', () => {
+  const d = repo();
+  fs.mkdirSync(path.join(d, 'sub'));
+  fs.writeFileSync(path.join(d, 'sub', 'x.txt'), 'good\n');
+  const good = snapshotGood(path.join(d, 'sub'));
+  fs.writeFileSync(path.join(d, 'sub', 'x.txt'), 'bad\n');
+  fs.writeFileSync(path.join(d, 'sub', 'y.txt'), 'later\n');
+  applyRollback(path.join(d, 'sub'), good);
+  assert.equal(fs.readFileSync(path.join(d, 'sub', 'x.txt'), 'utf8'), 'good\n');
+  assert.equal(fs.existsSync(path.join(d, 'sub', 'y.txt')), false);
 });
 
 test('dirty repo -> snapshot that is not HEAD, stash list untouched', () => {
@@ -54,4 +67,41 @@ test('snapshots are labelled for Déjà Vu, not "WIP on"', () => {
   fs.writeFileSync(path.join(d, 'a.txt'), 'two\n');
   const ref = snapshotGood(d);
   assert.match(git(d, 'log', '-1', '--format=%s', ref), /deja-vu/);
+});
+
+test('known-good includes untracked files; rollback restores them and removes newer ones (with backup)', () => {
+  const d = repo();
+  fs.writeFileSync(path.join(d, 'new.txt'), 'untracked but good\n');
+  const good = snapshotGood(d);
+  fs.unlinkSync(path.join(d, 'new.txt'));
+  fs.writeFileSync(path.join(d, 'later.txt'), 'added after good\n');
+  const preview = describeRollback(d, good);
+  assert.match(preview, /new\.txt/);
+  assert.match(preview, /later\.txt/);
+  const { backup } = applyRollback(d, good);
+  assert.equal(fs.readFileSync(path.join(d, 'new.txt'), 'utf8'), 'untracked but good\n');
+  assert.equal(fs.existsSync(path.join(d, 'later.txt')), false);
+  assert.equal(git(d, 'show', `${backup}:later.txt`), 'added after good');
+  assert.equal(git(d, 'status', '--porcelain'), '?? new.txt'); // index and branches untouched
+});
+
+test('works in a repo with no commits yet', () => {
+  const d = tmp();
+  git(d, 'init', '-q');
+  fs.writeFileSync(path.join(d, 'a.txt'), 'v1\n');
+  const good = snapshotGood(d);
+  assert.ok(good);
+  fs.writeFileSync(path.join(d, 'a.txt'), 'v2\n');
+  applyRollback(d, good);
+  assert.equal(fs.readFileSync(path.join(d, 'a.txt'), 'utf8'), 'v1\n');
+});
+
+test('ignored files are never captured or removed', () => {
+  const d = repo();
+  fs.writeFileSync(path.join(d, '.gitignore'), 'build/\n');
+  fs.mkdirSync(path.join(d, 'build'));
+  const good = snapshotGood(d);
+  fs.writeFileSync(path.join(d, 'build', 'out.bin'), 'x');
+  applyRollback(d, good);
+  assert.equal(fs.existsSync(path.join(d, 'build', 'out.bin')), true);
 });

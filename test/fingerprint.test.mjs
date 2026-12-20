@@ -93,3 +93,35 @@ test('node diff format "+ actual - expected" becomes "actual !== expected"', () 
   name: 'AssertionError'`;
   assert.equal(fingerprint(out, '/p', 'npm test').label, "Expected values to be strictly equal: 'ab' !== 'abc'");
 });
+
+const tapFail = (name, file, a, b) => `not ok 1 - ${name}
+  ---
+  duration_ms: 1.2
+  type: 'test'
+  location: '/p/${file}:3:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    ${a} !== ${b}
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'`;
+
+test('different failing tests get different ids (node --test strictEqual)', () => {
+  assert.notEqual(
+    fingerprint(tapFail('topla', 'test/a.test.js', 30, 35), '/p').id,
+    fingerprint(tapFail('carp', 'test/b.test.js', 6, 9), '/p').id,
+  );
+  assert.notEqual(
+    fingerprint(tapFail('topla', 'test/a.test.js', 30, 35), '/p').id,
+    fingerprint(tapFail('cikar', 'test/a.test.js', 30, 35), '/p').id,
+  );
+});
+
+test('same failing test with changing values keeps one id', () => {
+  assert.equal(
+    fingerprint(tapFail('topla', 'test/a.test.js', -1, 5), '/p').id,
+    fingerprint(tapFail('topla', 'test/a.test.js', 6, 5), '/p').id,
+  );
+});
