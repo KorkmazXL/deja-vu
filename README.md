@@ -89,6 +89,14 @@ Known-good states are stored as git objects under `refs/dejavu/*`, labelled `dej
 
 **Does it read my code or send anything anywhere?** It reads only command output and the names of edited files. Nothing leaves your machine.
 
+## Development
+
+```
+npm test
+```
+
+This runs `node --test`, which finds every `test/*.test.mjs` file by itself. On Node 22, don't pass the folder (`node --test test/` fails); pass files instead: `node --test test/*.test.mjs`. No dependencies to install.
+
 ## License
 
 MIT © 471 Game
