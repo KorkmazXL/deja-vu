@@ -59,7 +59,7 @@ Requires Node 18+ (already installed with Claude Code). Optional: git, for rollb
 
 ## Which commands count as checks?
 
-Tests, builds, linters and exports for most stacks: `npm/pnpm/yarn/bun test|build|lint`, `pytest`, `go test`, `cargo test|build`, `gradle`, `mvn`, `dotnet`, `tsc`, `eslint`, `jest`, `vitest`, `flutter`, `godot --headless`, `make test`, and more. Piped runs like `npm test 2>&1 | tail` are handled when the visible output still shows the failure; they're counted against the same error as the full run. When a pipe or a trailing `; …` hides both the exit code and the failure (`| grep -c ok`, a short `| tail`), Déjà Vu records nothing rather than guess, and tells Claude once per session to run checks without the pipe.
+Tests, builds, linters and exports for most stacks: `npm/pnpm/yarn/bun test|build|lint`, `node --test`, `pytest`, `go test`, `cargo test|build`, `gradle`, `mvn`, `dotnet`, `tsc`, `eslint`, `jest`, `vitest`, `flutter`, `godot --headless`, `make test`, and more. Piped runs like `npm test 2>&1 | tail` are handled when the visible output still shows the failure; they're counted against the same error as the full run. When a pipe or a trailing `; …` hides both the exit code and the failure (`| grep -c ok`, a short `| tail`), Déjà Vu records nothing rather than guess, and tells Claude once per session to run checks without the pipe.
 
 Add your own in `.dejavu/config.json`:
 

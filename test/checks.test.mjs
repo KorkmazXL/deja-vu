@@ -63,3 +63,10 @@ test('quoted code is not a command: node -e with "npm test" and ; inside', async
   assert.equal(checkKey('npm test; echo done'), 'npm test');
   assert.equal(checkKey('npx jest --ci 2>&1 | grep -E "fail"'), 'npx jest --ci');
 });
+
+test('node --test is a check (plain, with files, with flags)', () => {
+  for (const c of ['node --test', 'node --test test/a.test.js', 'node --experimental-strip-types --test', 'node --test --test-reporter=spec'])
+    assert.equal(isCheckCommand(c), true, c);
+  assert.equal(isCheckCommand('node server.js'), false);
+  assert.equal(isCheckCommand('node -e "1"'), false);
+});
