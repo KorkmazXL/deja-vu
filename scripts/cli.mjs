@@ -5,6 +5,7 @@
 import { loadLedger, saveLedger, recordRethink, annotate, mute, unmute, forget } from '../lib/ledger.mjs';
 import { describeRollback, applyRollback, readGood } from '../lib/git.mjs';
 import { lockingEntry } from '../lib/handlers.mjs';
+import { translateStat } from '../lib/messages.mjs';
 import { loadConfig } from '../lib/config.mjs';
 import { projectRoot } from '../lib/root.mjs';
 
@@ -120,7 +121,7 @@ switch (cmd) {
     if (!l.good) { out(T('noGood')); break; }
     const diff = describeRollback(cwd, l.good.ref);
     if (diff === null) { out(T('noGit')); break; }
-    out(`${goodLine()}\n${T('wouldChange')}\n${diff === '(no differences)' ? T('noDiff') : diff}`);
+    out(`${goodLine()}\n${T('wouldChange')}\n${diff === '(no differences)' ? T('noDiff') : translateStat(diff, lang)}`);
     break;
   }
   case 'rollback-apply': {
