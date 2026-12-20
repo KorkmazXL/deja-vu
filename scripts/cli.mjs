@@ -2,8 +2,9 @@
 // Déjà Vu command line, used by the /deja-vu:* skills and by Claude.
 //   status | rethink <id|active> <text> | annotate <id> <n> <why>
 //   rollback-info | rollback-apply --yes | mute <id> | forget <id>      [--cwd dir]
-import { loadLedger, saveLedger, recordRethink, annotate, mute, forget } from '../lib/ledger.mjs';
-import { describeRollback, applyRollback } from '../lib/git.mjs';
+import { loadLedger, saveLedger, recordRethink, annotate, mute, unmute, forget } from '../lib/ledger.mjs';
+import { describeRollback, applyRollback, readGood } from '../lib/git.mjs';
+import { lockingEntry } from '../lib/handlers.mjs';
 import { loadConfig } from '../lib/config.mjs';
 import { projectRoot } from '../lib/root.mjs';
 
@@ -27,7 +28,8 @@ const M = {
     rethinkUsage: 'usage: rethink <id|active> "<new root-cause hypothesis>"', unknown: 'unknown id {id}',
     rethinkOk: 'Recorded. Edits are unblocked for {id} until it fails again.',
     annotateUsage: 'usage: annotate <id> <attempt-number> "<why it failed>"', saved: 'Saved.',
-    mutedOk: 'Muted {id}.', forgotOk: 'Forgot {id}.',
+    mutedOk: 'Muted {id}.', unmutedOk: 'Unmuted {id}.', forgotOk: 'Forgot {id}.',
+    tooShort: 'Write a real hypothesis: what is the root cause, and how does it differ from the failed attempts? (at least a few words)',
     noGood: 'No known-good point yet (it is recorded when a check passes inside a git repository).',
     noGit: 'No known-good point usable here (git not available).',
     wouldChange: 'Rolling back would change:', noDiff: '(no differences)',
@@ -42,7 +44,8 @@ const M = {
     rethinkUsage: 'kullanım: rethink <id|active> "<yeni kök neden tahmini>"', unknown: 'bilinmeyen kimlik {id}',
     rethinkOk: 'Kaydedildi. {id} tekrar başarısız olana kadar düzenlemeler serbest.',
     annotateUsage: 'kullanım: annotate <id> <deneme-no> "<neden olmadı>"', saved: 'Kaydedildi.',
-    mutedOk: '{id} susturuldu.', forgotOk: '{id} silindi.',
+    mutedOk: '{id} susturuldu.', unmutedOk: '{id} yeniden açıldı.', forgotOk: '{id} silindi.',
+    tooShort: 'Gerçek bir tahmin yaz: kök neden ne, başarısız denemelerden farkı ne? (en az birkaç kelime)',
     noGood: 'Henüz sağlam nokta yok (bir git deposunda kontrol geçince kaydedilir).',
     noGit: 'Burada kullanılabilir sağlam nokta yok (git yok).',
     wouldChange: 'Geri almak şunları değiştirir:', noDiff: '(fark yok)',
@@ -50,14 +53,18 @@ const M = {
     rolled: '{ref} hâline geri alındı. Önceki durum saklandı; geri getirmek için: {restore}',
   },
 };
-const lang = loadConfig(cwd).language;
+const cfg = loadConfig(cwd);
+const lang = cfg.language;
 const T = (k, v = {}) => (M[lang]?.[k] ?? M.en[k]).replace(/\{(\w+)\}/g, (_, x) => String(v[x] ?? ''));
 
 const out = (s) => process.stdout.write(s + '\n');
 const die = (s) => { process.stderr.write(s + '\n'); process.exit(1); };
 
 const l = loadLedger(cwd);
-const resolveId = (id) => (id === 'active' || !id ? l.active : id);
+// "active" = the error that is pausing edits right now, else the most recent one.
+const resolveId = (id) => (id === 'active' || !id ? (lockingEntry(l, null, cfg)?.id ?? l.active) : id);
+// Projects that never failed keep their known-good point in git only.
+l.good ??= readGood(cwd);
 const ago = (t) => {
   const m = Math.round((Date.now() - t) / 60000);
   return m < 60 ? T('m', { n: m }) : m < 2880 ? T('h', { n: Math.round(m / 60) }) : T('d', { n: Math.round(m / 1440) });
@@ -86,6 +93,7 @@ switch (cmd) {
     const real = resolveId(id);
     const hyp = text.join(' ').trim();
     if (!real || !hyp) die(T('rethinkUsage'));
+    if (hyp.length < 15 || hyp.split(/\s+/).length < 3) die(T('tooShort'));
     if (!recordRethink(l, real, hyp, Date.now())) die(T('unknown', { id: real }));
     saveLedger(cwd, l);
     out(T('rethinkOk', { id: real }));
@@ -99,12 +107,13 @@ switch (cmd) {
     break;
   }
   case 'mute':
+  case 'unmute':
   case 'forget': {
     const id = resolveId(rest[0]);
-    const ok = cmd === 'mute' ? mute(l, id) : forget(l, id);
+    const ok = { mute, unmute, forget }[cmd](l, id);
     if (!ok) die(T('unknown', { id: rest[0] }));
     saveLedger(cwd, l);
-    out(T(cmd === 'mute' ? 'mutedOk' : 'forgotOk', { id }));
+    out(T(`${cmd}${cmd === 'forget' ? '' : 'd'}Ok`.replace('forgetOk', 'forgotOk'), { id }));
     break;
   }
   case 'rollback-info': {
@@ -126,5 +135,5 @@ switch (cmd) {
     break;
   }
   default:
-    die('usage: cli.mjs status | rethink <id|active> <text> | annotate <id> <n> <why> | rollback-info | rollback-apply --yes | mute <id> | forget <id> [--cwd dir]');
+    die('usage: cli.mjs status | rethink <id|active> <text> | annotate <id> <n> <why> | rollback-info | rollback-apply --yes | mute <id> | unmute <id> | forget <id> [--cwd dir]');
 }

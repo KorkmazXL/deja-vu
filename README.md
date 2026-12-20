@@ -29,7 +29,7 @@ Déjà Vu runs as hooks, so it doesn't depend on Claude following instructions.
 
 | When | What happens |
 |---|---|
-| A test or build fails | The error gets a **fingerprint** that survives changing line numbers, paths, timestamps and durations |
+| A test or build fails | Each failing test gets its own **fingerprint** that survives changing line numbers, paths, timestamps, durations and values — so three broken tests in one run are three errors, each with its own counter |
 | Claude edits files after a failure | The edits are recorded as an **attempt** against that error |
 | **The same error comes back (2nd time)** | Claude gets a short note: *"seen 2 times — already tried: `src/player.js` (null check) — failed because …"* |
 | **3rd time** | Code edits — including shell commands that write files (`echo >`, `sed -i`, `tee`, `cp`, `bash -c`, `python -c`, `node -e`…) — are **paused** until Claude writes a new root-cause hypothesis and says how it differs from every failed attempt |
@@ -54,7 +54,7 @@ Requires Node 18+ (already installed with Claude Code). Optional: git, for rollb
 | `/deja-vu:status` | Repeating errors, their failed attempts and hypotheses |
 | `/deja-vu:rethink` | Write a new root-cause hypothesis and unlock edits |
 | `/deja-vu:rollback` | Show the last known-good state; restore it only after you say yes |
-| `/deja-vu:mute <id>` | Silence one error |
+| `/deja-vu:mute <id>` | Silence one error (`/deja-vu:unmute <id>` turns it back on) |
 | `/deja-vu:forget <id>` | Delete one error's history |
 
 ## Which commands count as checks?
@@ -84,6 +84,8 @@ Known-good states are stored as git objects under `refs/dejavu/*`, labelled `dej
 ## FAQ
 
 **Will it block me by mistake?** It blocks only code edits (notes and docs like `.md`/`.txt` stay editable), only on the 3rd return of the *same* error, and only once per level. Re-running a test without changing anything never counts. `/deja-vu:mute` silences an error for good.
+
+**Can Claude get around the pause?** Déjà Vu reads shell commands the way a shell does: it follows `cd`s, variables, subshells, `bash -c`, `git -C`, heredocs and inline `python -c`/`node -e` scripts to find which files a command writes, in whichever project they live. It's a guardrail that keeps Claude out of a loop, not a security sandbox: a command built at run time (e.g. `eval` of a computed string) can't be followed.
 
 **Does it slow Claude down?** Each hook is a tiny Node script with no dependencies and a hard timeout.
 

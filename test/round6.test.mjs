@@ -139,12 +139,13 @@ test('#7 notes and docs are not fix attempts and are not paused', () => {
   assert.equal(s.preBash(`cd ${root} && echo x > notlar.md`), null);
 });
 
-test('design: a passing single test file is not a known-good point for the whole project', () => {
+test('design: a passing single test file is not a known-good point for the whole project', async () => {
   const root = project();
   fs.writeFileSync(path.join(root, 'a.txt'), 'x');
   const s = sim(root);
+  const { readGood } = await import('../lib/git.mjs');
   s.pass(`cd ${root} && npm test -- test/fiyat.test.js`);
-  assert.equal(loadLedger(root).good, null);
+  assert.equal(readGood(root), null);
   s.pass(`cd ${root} && npm test`);
-  assert.ok(loadLedger(root).good);
+  assert.ok(readGood(root)); // a project that never failed keeps its good point in git only
 });
