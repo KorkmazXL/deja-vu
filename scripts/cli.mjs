@@ -21,6 +21,7 @@ const [cmd, ...rest] = argv.filter((a) => a !== '--yes');
 const M = {
   en: {
     empty: 'No repeated errors recorded yet.', open: 'OPEN', resolved: 'resolved', muted: 'muted',
+    st_failed: 'failed', st_passed: 'passed', st_open: 'open', pseudo_git: 'git command', pseudo_script: 'script', pseudo_patch: 'patch',
     hyp: 'hypothesis', good: 'Last known-good point: {ref} ({ago})',
     m: '{n}m ago', h: '{n}h ago', d: '{n}d ago',
     rethinkUsage: 'usage: rethink <id|active> "<new root-cause hypothesis>"', unknown: 'unknown id {id}',
@@ -31,10 +32,11 @@ const M = {
     noGit: 'No known-good point usable here (git not available).',
     wouldChange: 'Rolling back would change:', noDiff: '(no differences)',
     refuse: 'Refusing: rollback needs --yes, and only after the user agreed.', noGoodApply: 'No known-good point recorded.',
-    rolled: 'Rolled back to {ref}. Your previous state is saved; to bring it back: git restore --source={backup} --worktree -- .',
+    rolled: 'Rolled back to {ref}. Your previous state is saved; to bring it back: {restore}',
   },
   tr: {
     empty: 'Henüz tekrar eden hata kaydı yok.', open: 'AÇIK', resolved: 'çözüldü', muted: 'susturuldu',
+    st_failed: 'başarısız', st_passed: 'geçti', st_open: 'açık', pseudo_git: 'git komutu', pseudo_script: 'betik', pseudo_patch: 'patch',
     hyp: 'tahmin', good: 'Son sağlam nokta: {ref} ({ago})',
     m: '{n} dk önce', h: '{n} sa önce', d: '{n} gün önce',
     rethinkUsage: 'kullanım: rethink <id|active> "<yeni kök neden tahmini>"', unknown: 'bilinmeyen kimlik {id}',
@@ -45,7 +47,7 @@ const M = {
     noGit: 'Burada kullanılabilir sağlam nokta yok (git yok).',
     wouldChange: 'Geri almak şunları değiştirir:', noDiff: '(fark yok)',
     refuse: 'Reddedildi: geri alma --yes ister, o da yalnızca kullanıcı onayladıktan sonra.', noGoodApply: 'Kayıtlı sağlam nokta yok.',
-    rolled: '{ref} hâline geri alındı. Önceki durum saklandı; geri getirmek için: git restore --source={backup} --worktree -- .',
+    rolled: '{ref} hâline geri alındı. Önceki durum saklandı; geri getirmek için: {restore}',
   },
 };
 const lang = loadConfig(cwd).language;
@@ -71,7 +73,8 @@ switch (cmd) {
       out(`${e.id === l.active ? '▶' : ' '} ${e.id}  ×${e.count}  ${state}  ${ago(e.lastAt)}  ${e.label}`);
       e.attempts.forEach((a, i) => {
         if (a.status === 'open' && !a.files.length) return;
-        out(`     #${i + 1} ${a.status.padEnd(6)} ${a.files.join(', ')}${a.why ? `  — ${a.why}` : ''}`);
+        const files = a.files.map((f) => (/^\((git|script|patch)\)$/.test(f) ? T(`pseudo_${f.slice(1, -1)}`) : f));
+        out(`     #${i + 1} ${T(`st_${a.status}`).padEnd(9)} ${files.join(', ')}${a.why ? `  — ${a.why}` : ''}`);
       });
       for (const h of e.hypotheses || []) out(`     ${T('hyp')} @${h.atCount}: ${h.text}`);
     }
@@ -115,8 +118,8 @@ switch (cmd) {
     if (!yes) die(T('refuse'));
     if (!l.good) die(T('noGoodApply'));
     try {
-      const { backup } = applyRollback(cwd, l.good.ref);
-      out(T('rolled', { ref: l.good.ref.slice(0, 10), backup }));
+      const { restore } = applyRollback(cwd, l.good.ref);
+      out(T('rolled', { ref: l.good.ref.slice(0, 10), restore }));
     } catch (e) {
       die(String(e.message || e));
     }

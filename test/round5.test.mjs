@@ -1,3 +1,4 @@
+import { tmp } from './helpers.mjs';
 // Bugs from the 0.3.0 full live test.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +11,7 @@ import { loadLedger, saveLedger, recordRethink } from '../lib/ledger.mjs';
 import { writeTargets } from '../lib/shellwrites.mjs';
 import { projectRoot } from '../lib/root.mjs';
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'dv5-'));
+
 const tap = (name, a) => `Exit code 1\nnot ok 1 - ${name}\n  location: '/x/test/${name}.test.js:3:3'\n  error: |-\n    Expected values to be strictly equal:\n\n    ${a} !== 15\n\n  name: 'AssertionError'\n# fail 1`;
 const ctxOf = (o) => o?.hookSpecificOutput?.additionalContext ?? '';
 const denied = (o) => o?.hookSpecificOutput?.permissionDecision === 'deny';

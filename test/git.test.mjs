@@ -1,3 +1,4 @@
+import { tmp } from './helpers.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,7 +7,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { snapshotGood, describeRollback, applyRollback } from '../lib/git.mjs';
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'dvg-'));
+
 const git = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8' }).trim();
 function repo() {
   const d = tmp();

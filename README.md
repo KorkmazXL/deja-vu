@@ -32,9 +32,9 @@ Déjà Vu runs as hooks, so it doesn't depend on Claude following instructions.
 | A test or build fails | The error gets a **fingerprint** that survives changing line numbers, paths, timestamps and durations |
 | Claude edits files after a failure | The edits are recorded as an **attempt** against that error |
 | **The same error comes back (2nd time)** | Claude gets a short note: *"seen 2 times — already tried: `src/player.js` (null check) — failed because …"* |
-| **3rd time** | File edits — including shell commands that write files (`echo >`, `sed -i`, `tee`, `cp`, `python -c`…) — are **paused** until Claude writes a new root-cause hypothesis and says how it differs from every failed attempt |
+| **3rd time** | Code edits — including shell commands that write files (`echo >`, `sed -i`, `tee`, `cp`, `bash -c`, `python -c`, `node -e`…) — are **paused** until Claude writes a new root-cause hypothesis and says how it differs from every failed attempt |
 | **5th time** | If a known-good state exists, Claude **offers you** a rollback to it. Nothing is rolled back without your yes |
-| Next session | Unresolved repeat errors are announced at start — the memory survives |
+| Next session | Unresolved repeat errors are announced at start — even when the session starts in another folder — and the memory survives |
 
 Everything stays in your project folder (`.dejavu/` at the root of your git repo, wherever Claude runs commands from). No cloud, no account, no API keys, no telemetry. If Déjà Vu itself hits a bug, it steps aside and never blocks your session.
 
@@ -79,11 +79,11 @@ By default the ledger stays out of git: Déjà Vu writes `.dejavu/.gitignore` fo
 
 ## How rollback stays safe
 
-Known-good states are stored as git objects under `refs/dejavu/*`, labelled `deja-vu: known-good snapshot`. They include new files you haven't committed yet (anything not in `.gitignore`), and work even in a repo with no commits. Your branches, index, history and stash list are never touched, and ignored folders like `node_modules` are never captured or removed. Before a rollback, your current state is saved too — including files that the rollback removes — and Déjà Vu prints the command that brings it back.
+Known-good states are stored as git objects under `refs/dejavu/*`, labelled `deja-vu: known-good snapshot`. They include new files you haven't committed yet (anything not in `.gitignore`), and work even in a repo with no commits. Your branches, index, history and stash list are never touched, and ignored folders like `node_modules` are never captured or removed. Before a rollback, your current state is saved too — including files that the rollback removes — and Déjà Vu prints the command that brings it back (it works from any folder). A known-good state is only recorded when the full check passes, not a single test file or filter (`npm test -- test/a.test.js`, `pytest -k x`).
 
 ## FAQ
 
-**Will it block me by mistake?** It blocks only file edits, only on the 3rd return of the *same* error, and only once per level. Re-running a test without changing anything never counts. `/deja-vu:mute` silences an error for good.
+**Will it block me by mistake?** It blocks only code edits (notes and docs like `.md`/`.txt` stay editable), only on the 3rd return of the *same* error, and only once per level. Re-running a test without changing anything never counts. `/deja-vu:mute` silences an error for good.
 
 **Does it slow Claude down?** Each hook is a tiny Node script with no dependencies and a hard timeout.
 

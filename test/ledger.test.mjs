@@ -1,3 +1,4 @@
+import { tmp } from './helpers.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,7 +9,7 @@ import {
   recordRethink, annotate, mute, forget, emptyLedger,
 } from '../lib/ledger.mjs';
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'dv-'));
+
 const fail = (l, now) => recordFailure(l, { check: 'npm test', fp: 'aaa', label: 'TypeError: boom', now });
 
 test('three failures with edits between', () => {

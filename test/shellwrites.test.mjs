@@ -17,9 +17,10 @@ test('redirections and file tools that write project files', () => {
   assert.deepEqual(W('git checkout -- m.js'), ['(git)']);
   assert.deepEqual(W('git apply fix.patch'), ['(git)']);
   assert.deepEqual(W('patch -p1 < fix.patch'), ['(patch)']);
-  assert.deepEqual(W(`python3 -c "open('m.js','w').write('x')"`), ['(script)']);
-  assert.deepEqual(W(`node -e "require('fs').writeFileSync('m.js','x')"`), ['(script)']);
-  assert.deepEqual(W("python3 - <<'PY'\nopen('m.js','w').write('x')\nPY"), ['(script)']);
+  assert.deepEqual(W(`python3 -c "open('m.js','w').write('x')"`), ['m.js']);
+  assert.deepEqual(W(`node -e "require('fs').writeFileSync('m.js','x')"`), ['m.js']);
+  assert.deepEqual(W("python3 - <<'PY'\nopen('m.js','w').write('x')\nPY"), ['m.js']);
+  assert.deepEqual(W(`python3 -c "import sys; open(sys.argv[1],'w').write('x')" m.js`), ['(script)']);
   assert.deepEqual(W('echo x > /proj/src/c.js'), ['src/c.js']);
 });
 

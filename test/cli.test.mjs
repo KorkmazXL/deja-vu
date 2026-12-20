@@ -1,3 +1,4 @@
+import { tmp } from './helpers.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,7 +10,7 @@ import { handle } from '../lib/handlers.mjs';
 import { loadLedger } from '../lib/ledger.mjs';
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'cli.mjs');
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'dvc-'));
+
 const cli = (cwd, ...args) => spawnSync(process.execPath, [CLI, ...args, '--cwd', cwd], { encoding: 'utf8' });
 
 function seed(cwd) {

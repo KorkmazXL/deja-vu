@@ -1,3 +1,4 @@
+import { tmp } from './helpers.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +11,7 @@ import { loadConfig } from '../lib/config.mjs';
 import { loadLedger, saveLedger, recordRethink } from '../lib/ledger.mjs';
 
 const HOOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'hook.mjs');
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'dvh-'));
+
 const ERR = 'Exit code 1\nTypeError: Cannot read properties of undefined (reading \'hp\')\n    at hit (src/player.js:12:5)';
 
 function sim(cwd) {
