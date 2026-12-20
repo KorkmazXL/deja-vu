@@ -34,3 +34,19 @@ test('strong mode ignores logged errors in passing runs', () => {
   assert.equal(looksFailed('Tests: 2 failed, 5 passed', { strong: true }), true);
   assert.equal(looksFailed('BUILD FAILED in 3s', { strong: true }), true);
 });
+
+test('node --test summary "# fail 1" and TAP "not ok" count as failure', () => {
+  assert.equal(looksFailed('# tests 1\n# pass 0\n# fail 1'), true);
+  assert.equal(looksFailed('# fail 1', { strong: true }), true);
+  assert.equal(looksFailed('not ok 1 - hp'), true);
+  assert.equal(looksFailed('# tests 3\n# pass 3\n# fail 0', { strong: true }), false);
+});
+
+test('exitCodeMasked: pipes and trailing commands hide the exit code', async () => {
+  const { exitCodeMasked } = await import('../lib/checks.mjs');
+  assert.equal(exitCodeMasked('npm test | tail -20'), true);
+  assert.equal(exitCodeMasked('npm test; echo done'), true);
+  assert.equal(exitCodeMasked('npm test || true'), true);
+  assert.equal(exitCodeMasked('cd app && npm test'), false);
+  assert.equal(exitCodeMasked('npm test'), false);
+});

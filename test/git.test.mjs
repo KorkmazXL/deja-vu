@@ -48,3 +48,10 @@ test('describe and apply rollback, with backup', () => {
   assert.equal(fs.readFileSync(path.join(d, 'a.txt'), 'utf8'), 'good\n');
   assert.equal(git(d, 'show', `${backup}:a.txt`), 'broken');
 });
+
+test('snapshots are labelled for Déjà Vu, not "WIP on"', () => {
+  const d = repo();
+  fs.writeFileSync(path.join(d, 'a.txt'), 'two\n');
+  const ref = snapshotGood(d);
+  assert.match(git(d, 'log', '-1', '--format=%s', ref), /deja-vu/);
+});

@@ -149,3 +149,19 @@ test('non-piped success event with strong failure markers is not recorded as a p
   s.pass('npm test', 'Tests: 2 failed, 5 passed');
   assert.equal(Object.values(loadLedger(cwd).entries)[0].resolved, false);
 });
+
+test('masked failing check (; echo) is a failure and never a known-good point', () => {
+  const cwd = tmp();
+  const s = sim(cwd);
+  s.pass('npm test; echo done', '# tests 1\n# pass 0\n# fail 1\ndone');
+  const l = loadLedger(cwd);
+  assert.equal(Object.values(l.entries)[0]?.count, 1);
+  assert.equal(l.good, null);
+});
+
+test('attempts are numbered from 1 in notes', () => {
+  const cwd = tmp();
+  const s = sim(cwd);
+  s.fail(); s.edit();
+  assert.match(ctxOf(s.fail()), /\n1\. edited/);
+});

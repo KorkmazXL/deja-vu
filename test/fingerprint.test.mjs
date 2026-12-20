@@ -58,3 +58,10 @@ test('label prefers "XxxError: message" lines', () => {
   const out = 'FAIL src/a.test.js\n  ● hp\n    TypeError: Cannot read properties of undefined';
   assert.equal(fingerprint(out).label, 'TypeError: Cannot read properties of undefined');
 });
+
+test('empty-output failures are keyed by command, not merged', () => {
+  const a = fingerprint('', '/p', 'npm test');
+  const b = fingerprint('', '/p', 'cargo build');
+  assert.notEqual(a.id, b.id);
+  assert.match(a.label, /npm test/);
+});

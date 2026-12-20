@@ -32,7 +32,7 @@ switch (cmd) {
       out(`${e.id === l.active ? '▶' : ' '} ${e.id}  ×${e.count}  ${state}  ${ago(e.lastAt)}  ${e.label}`);
       e.attempts.forEach((a, i) => {
         if (a.status === 'open' && !a.files.length) return;
-        out(`     #${i} ${a.status.padEnd(6)} ${a.files.join(', ')}${a.why ? `  — ${a.why}` : ''}`);
+        out(`     #${i + 1} ${a.status.padEnd(6)} ${a.files.join(', ')}${a.why ? `  — ${a.why}` : ''}`);
       });
       for (const h of e.hypotheses || []) out(`     hypothesis @${h.atCount}: ${h.text}`);
     }
@@ -51,7 +51,7 @@ switch (cmd) {
   }
   case 'annotate': {
     const [id, n, ...why] = rest;
-    if (!annotate(l, resolveId(id), Number(n), why.join(' '))) die('usage: annotate <id> <attempt-number> "<why it failed>"');
+    if (!annotate(l, resolveId(id), Number(n) - 1, why.join(' '))) die('usage: annotate <id> <attempt-number> "<why it failed>"');
     saveLedger(cwd, l);
     out('Saved.');
     break;

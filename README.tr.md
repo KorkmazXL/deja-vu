@@ -13,7 +13,7 @@ Déjà Vu, her hata için başarısız olmuş her düzeltmeyi oturumlar arasınd
 - **5. kez gelince** sana son çalışan hâle dönmeyi önerir. Sen evet demeden hiçbir şey geri alınmaz.
 - Yeni oturumda çözülmemiş hataları hatırlatır.
 
-Her şey proje klasöründe (`.dejavu/`) kalır. Bulut, hesap, API anahtarı ya da veri toplama yoktur.
+Her şey proje klasöründe (`.dejavu/`) kalır ve bu klasör varsayılan olarak git'e girmez. Bulut, hesap, API anahtarı ya da veri toplama yoktur.
 
 ## Kurulum
 

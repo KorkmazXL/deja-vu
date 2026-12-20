@@ -40,7 +40,7 @@ test('rethink, annotate, mute, forget', () => {
   const id = seed(cwd);
   assert.equal(cli(cwd, 'rethink', 'active', 'new idea').status, 0);
   assert.equal(loadLedger(cwd).entries[id].rethinkAt, 2);
-  assert.equal(cli(cwd, 'annotate', id, '0', 'wrong file').status, 0);
+  assert.equal(cli(cwd, 'annotate', id, '1', 'wrong file').status, 0);
   assert.equal(loadLedger(cwd).entries[id].attempts[0].why, 'wrong file');
   assert.equal(cli(cwd, 'mute', id).status, 0);
   assert.equal(loadLedger(cwd).entries[id].muted, true);

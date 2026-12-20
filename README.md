@@ -75,11 +75,11 @@ Add your own in `.dejavu/config.json`:
 
 ## Team mode
 
-Commit `.dejavu/ledger.json` and your whole team (and every agent) inherits the list of fixes that already failed. Or add `.dejavu/` to `.gitignore` to keep it personal.
+By default the ledger stays out of git: Déjà Vu writes `.dejavu/.gitignore` for you. To share failed attempts with your whole team (and every agent), delete that file and commit `.dejavu/ledger.json`.
 
 ## How rollback stays safe
 
-Known-good states are stored as git objects under `refs/dejavu/*`. Your branches, history and stash list are never touched. Before a rollback, your current state is saved too, and Déjà Vu prints the command that brings it back.
+Known-good states are stored as git objects under `refs/dejavu/*`, labelled `deja-vu: known-good snapshot`. Your branches, history and stash list are never touched. Before a rollback, your current state is saved too, and Déjà Vu prints the command that brings it back.
 
 ## FAQ
 

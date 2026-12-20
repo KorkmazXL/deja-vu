@@ -97,3 +97,9 @@ test('prunes to 200, oldest resolved first', () => {
   for (let i = 0; i < 5; i++) assert.equal(l.entries['f' + i], undefined);
   assert.ok(l.entries.f5);
 });
+
+test('ledger folder ignores itself in git by default', () => {
+  const dir = tmp();
+  saveLedger(dir, emptyLedger());
+  assert.equal(fs.readFileSync(path.join(dir, '.dejavu', '.gitignore'), 'utf8').trim().split('\n')[0], '*');
+});
