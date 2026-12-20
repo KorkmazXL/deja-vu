@@ -32,7 +32,7 @@ Déjà Vu runs as hooks, so it doesn't depend on Claude following instructions.
 | A test or build fails | The error gets a **fingerprint** that survives changing line numbers, paths, timestamps and durations |
 | Claude edits files after a failure | The edits are recorded as an **attempt** against that error |
 | **The same error comes back (2nd time)** | Claude gets a short note: *"seen 2 times — already tried: `src/player.js` (null check) — failed because …"* |
-| **3rd time** | File edits are **paused** until Claude writes a new root-cause hypothesis and says how it differs from every failed attempt |
+| **3rd time** | File edits — including shell commands that write files (`echo >`, `sed -i`, `tee`, `cp`, `python -c`…) — are **paused** until Claude writes a new root-cause hypothesis and says how it differs from every failed attempt |
 | **5th time** | Claude **offers you** a rollback to the last state where all checks passed. Nothing is rolled back without your yes |
 | Next session | Unresolved repeat errors are announced at start — the memory survives |
 
@@ -59,7 +59,7 @@ Requires Node 18+ (already installed with Claude Code). Optional: git, for rollb
 
 ## Which commands count as checks?
 
-Tests, builds, linters and exports for most stacks: `npm/pnpm/yarn/bun test|build|lint`, `node --test`, `pytest`, `go test`, `cargo test|build`, `gradle`, `mvn`, `dotnet`, `tsc`, `eslint`, `jest`, `vitest`, `flutter`, `godot --headless`, `make test`, and more. Piped runs like `npm test 2>&1 | tail` are handled when the visible output still shows the failure; they're counted against the same error as the full run. When a pipe or a trailing `; …` hides both the exit code and the failure (`| grep -c ok`, a short `| tail`), Déjà Vu records nothing rather than guess, and tells Claude once per session to run checks without the pipe.
+Tests, builds, linters and exports for most stacks: `npm/pnpm/yarn/bun test|build|lint`, `node --test`, `pytest`, `go test`, `cargo test|build`, `gradle`, `mvn`, `dotnet`, `tsc`, `eslint`, `jest`, `vitest`, `flutter`, `godot --headless`, `make test`, and more. Piped runs like `npm test 2>&1 | tail` are handled when the visible output still shows the failure; they're counted against the same error as the full run. When a pipe or a trailing `; …` hides both the exit code and the failure (`| grep -c ok`, a short `| tail`), Déjà Vu records nothing rather than guess, and tells Claude (once per session in each project) to run checks without the pipe.
 
 Add your own in `.dejavu/config.json`:
 

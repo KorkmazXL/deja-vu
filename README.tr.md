@@ -9,7 +9,7 @@ Déjà Vu, her hata için başarısız olmuş her düzeltmeyi oturumlar arasınd
 - Bir test ya da derleme hata verdiğinde hatanın **parmak izini** çıkarır. Satır numarası, dosya yolu veya saat değişse bile aynı hatayı tanır.
 - Hatadan sonra Claude'un yaptığı değişiklikleri o hataya karşı bir **deneme** olarak kaydeder.
 - **Hata 2. kez gelince** Claude'a neyin denendiğini ve neden işe yaramadığını hatırlatır.
-- **3. kez gelince** Claude, yeni bir kök neden tahmini yazıp eski denemelerden farkını açıklayana kadar dosya değiştiremez.
+- **3. kez gelince** Claude, yeni bir kök neden tahmini yazıp eski denemelerden farkını açıklayana kadar dosya değiştiremez. Bu kilit dosyaya yazan kabuk komutlarını da (`echo >`, `sed -i`, `tee`, `cp`, `python -c`…) kapsar.
 - **5. kez gelince** sana son çalışan hâle dönmeyi önerir. Sen evet demeden hiçbir şey geri alınmaz.
 - Yeni oturumda çözülmemiş hataları hatırlatır.
 

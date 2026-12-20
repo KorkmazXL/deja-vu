@@ -232,3 +232,27 @@ test('a check chained with Déjà Vu\'s own CLI: output is not trusted, nudge in
   assert.equal(e.count, 1);
   assert.equal(e.resolved, false);
 });
+
+const bash = (cwd, name, command, extra = {}) => handle({ cwd, hook_event_name: name, tool_name: 'Bash', tool_input: { command }, ...extra }, { cwd, now: Date.now() });
+
+test('while edits are paused, shell writes are blocked too; reads, tests and rethink are not', () => {
+  const cwd = tmp();
+  const s = sim(cwd);
+  s.fail(); s.edit(); s.fail(); s.edit(); s.fail();
+  assert.ok(denied(s.pre()));
+  assert.ok(denied(bash(cwd, 'PreToolUse', 'echo "x" > src/player.js')));
+  assert.ok(denied(bash(cwd, 'PreToolUse', "sed -i 's/a/b/' src/player.js")));
+  assert.equal(bash(cwd, 'PreToolUse', 'npm test'), null);
+  assert.equal(bash(cwd, 'PreToolUse', 'cat src/player.js'), null);
+  assert.equal(bash(cwd, 'PreToolUse', 'node "/x/deja-vu/scripts/cli.mjs" rethink active "new idea"'), null);
+});
+
+test('shell writes after a failure count as an attempt', () => {
+  const cwd = tmp();
+  const s = sim(cwd);
+  s.fail();
+  bash(cwd, 'PostToolUse', 'echo "fix" > src/player.js', { tool_response: { stdout: '', stderr: '' } });
+  const out = s.fail(); // second failure: the shell edit was a real attempt
+  assert.match(ctxOf(out), /2 times/);
+  assert.match(ctxOf(out), /src\/player\.js/);
+});
