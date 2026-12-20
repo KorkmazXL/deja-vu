@@ -1,0 +1,15 @@
+{
+  "name": "deja-vu",
+  "description": "Déjà Vu — Claude never tries the same failed fix twice.",
+  "owner": {
+    "name": "471 Game",
+    "email": "471G4me@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "deja-vu",
+      "source": "./",
+      "description": "Claude never tries the same failed fix twice."
+    }
+  ]
+}
