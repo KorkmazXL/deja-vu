@@ -55,3 +55,17 @@ test('rollback without git explains', () => {
   assert.match(r.stdout, /No known-good point/);
   assert.equal(cli(tmp(), 'rollback-apply').status, 1); // needs --yes
 });
+
+test('status piped into head does not crash with EPIPE', async () => {
+  const { emptyLedger, saveLedger } = await import('../lib/ledger.mjs');
+  const cwd = tmp();
+  const l = emptyLedger();
+  for (let i = 0; i < 200; i++) {
+    l.entries['e' + i] = { id: 'e' + i, label: 'Error: ' + 'x'.repeat(100), check: 'npm test', count: 3, resolved: false, muted: false,
+      rethinkAt: null, hypotheses: [], firstAt: i, lastAt: i,
+      attempts: Array.from({ length: 20 }, () => ({ status: 'failed', files: ['src/some/long/path/file.js'], summary: [], why: 'y'.repeat(80), at: i })) };
+  }
+  saveLedger(cwd, l);
+  const r = spawnSync('bash', ['-c', `node "${CLI}" status --cwd "${cwd}" | head -1`], { encoding: 'utf8' });
+  assert.doesNotMatch(r.stderr, /EPIPE|Error/);
+});

@@ -13,6 +13,8 @@ const yes = argv.includes('--yes');
 const args = argv.filter((a) => a !== '--yes');
 const [cmd, ...rest] = args;
 
+// `status | head` closes the pipe early: that's fine, not a crash.
+process.stdout.on('error', (e) => { if (e.code === 'EPIPE') process.exit(0); throw e; });
 const out = (s) => process.stdout.write(s + '\n');
 const die = (s) => { process.stderr.write(s + '\n'); process.exit(1); };
 

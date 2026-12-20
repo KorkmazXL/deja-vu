@@ -206,3 +206,17 @@ test('reading the ledger with node -e is never recorded', () => {
   s.pass(`node -e "const l=require('./.dejavu/ledger.json'); console.log(l.check==='npm test')"`, 'Error: boom\n# fail 1');
   assert.deepEqual(loadLedger(cwd).entries, {});
 });
+
+test('rollback is offered in the history note too (block threshold raised)', () => {
+  const cwd = tmp();
+  fs.mkdirSync(path.join(cwd, '.dejavu'), { recursive: true });
+  fs.writeFileSync(path.join(cwd, '.dejavu', 'config.json'), '{"thresholds":{"block":99}}');
+  const s = sim(cwd);
+  s.fail();
+  for (let i = 0; i < 3; i++) { s.edit(); s.fail(); }
+  assert.doesNotMatch(ctxOf((s.edit(), s.fail())), /^$/);
+  s.edit();
+  const out = s.fail(); // count 6 >= rollback 5
+  assert.match(ctxOf(out), /rollback/i);
+  assert.match(ctxOf(out), /ask the user/i);
+});

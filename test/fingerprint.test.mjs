@@ -70,3 +70,14 @@ test('a summary-only output never becomes the label', () => {
   const { label } = fingerprint('# tests 1\n# pass 0\n# fail 1', '/p', 'npm test 2>&1 | tail -3');
   assert.doesNotMatch(label, /^# fail/);
 });
+
+test('TAP inline error message (with its error name) beats "not ok 1 - name"', () => {
+  const tap = `not ok 1 - hp
+  ---
+  duration_ms: 0.9
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'hp')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'`;
+  assert.equal(fingerprint(tap, '/p', 'npm test').label, "TypeError: Cannot read properties of undefined (reading 'hp')");
+});
