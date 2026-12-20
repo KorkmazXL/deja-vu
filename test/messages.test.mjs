@@ -51,3 +51,11 @@ test('session text', () => {
   assert.equal(sessionText([], 'en'), '');
   assert.match(sessionText([entry()], 'en'), /1/);
 });
+
+test('note shows the latest message when it differs from the first', () => {
+  const e = { id: 'x', label: 'Expected values to be strictly equal: 20 !== 10', lastLabel: 'Expected values to be strictly equal: 19 !== 10',
+    check: 'npm test', count: 3, attempts: [], hypotheses: [] };
+  assert.match(historyText(e, 'en'), /latest: .*19 !== 10/);
+  assert.match(historyText(e, 'tr'), /son: .*19 !== 10/);
+  assert.doesNotMatch(historyText({ ...e, lastLabel: e.label }, 'en'), /latest:/);
+});

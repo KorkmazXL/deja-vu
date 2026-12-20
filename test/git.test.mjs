@@ -105,3 +105,10 @@ test('ignored files are never captured or removed', () => {
   applyRollback(d, good);
   assert.equal(fs.existsSync(path.join(d, 'build', 'out.bin')), true);
 });
+
+test('rollback preview keeps the diff --stat alignment', () => {
+  const d = repo();
+  const good = snapshotGood(d);
+  fs.writeFileSync(path.join(d, 'a.txt'), 'changed\n');
+  assert.match(describeRollback(d, good), /^ a\.txt/);
+});

@@ -116,3 +116,12 @@ test('the first informative label is kept; a weak one is upgraded', () => {
   recordFailure(m, { check: 'npm test', fp: 'y', label: 'TypeError: boom', now: 3 });
   assert.equal(m.entries.y.label, 'TypeError: boom');
 });
+
+test('lastLabel follows every failure while label stays stable', () => {
+  const l = emptyLedger();
+  recordFailure(l, { check: 'npm test', fp: 'q', label: 'A: 20 !== 10', now: 1 });
+  recordEdit(l, { file: 'a', summary: 's', now: 2 });
+  recordFailure(l, { check: 'npm test', fp: 'q', label: 'A: 19 !== 10', now: 3 });
+  assert.equal(l.entries.q.label, 'A: 20 !== 10');
+  assert.equal(l.entries.q.lastLabel, 'A: 19 !== 10');
+});
