@@ -81,3 +81,15 @@ test('TAP inline error message (with its error name) beats "not ok 1 - name"', (
   name: 'TypeError'`;
   assert.equal(fingerprint(tap, '/p', 'npm test').label, "TypeError: Cannot read properties of undefined (reading 'hp')");
 });
+
+test('node diff format "+ actual - expected" becomes "actual !== expected"', () => {
+  const out = `not ok 1 - topla
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'ab'
+    - 'abc'
+  name: 'AssertionError'`;
+  assert.equal(fingerprint(out, '/p', 'npm test').label, "Expected values to be strictly equal: 'ab' !== 'abc'");
+});

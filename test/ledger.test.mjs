@@ -103,3 +103,16 @@ test('ledger folder ignores itself in git by default', () => {
   saveLedger(dir, emptyLedger());
   assert.equal(fs.readFileSync(path.join(dir, '.dejavu', '.gitignore'), 'utf8').trim().split('\n')[0], '*');
 });
+
+test('the first informative label is kept; a weak one is upgraded', () => {
+  const l = emptyLedger();
+  recordFailure(l, { check: 'npm test', fp: 'z', label: 'Expected values to be strictly equal: 6 !== 5', now: 1 });
+  recordEdit(l, { file: 'a', summary: 's', now: 2 });
+  recordFailure(l, { check: 'npm test', fp: 'z', label: '+ actual - expected', now: 3 });
+  assert.equal(l.entries.z.label, 'Expected values to be strictly equal: 6 !== 5');
+  const m = emptyLedger();
+  recordFailure(m, { check: 'npm test', fp: 'y', label: 'npm test failed', now: 1 });
+  recordEdit(m, { file: 'a', summary: 's', now: 2 });
+  recordFailure(m, { check: 'npm test', fp: 'y', label: 'TypeError: boom', now: 3 });
+  assert.equal(m.entries.y.label, 'TypeError: boom');
+});
