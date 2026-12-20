@@ -1,7 +1,7 @@
 {
   "name": "deja-vu",
   "displayName": "Déjà Vu",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Claude never tries the same failed fix twice. Remembers every fix that failed for each error, across sessions, and stops the loop.",
   "author": {
     "name": "471 Game",

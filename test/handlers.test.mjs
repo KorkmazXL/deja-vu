@@ -63,15 +63,28 @@ test('rollback offered at 5', () => {
   const l = loadLedger(cwd);
   recordRethink(l, l.active, 'h', 1); // rethink happened at count 5? no: rethinkAt=5 means allowed
   l.entries[l.active].rethinkAt = 4;
+  l.good = { ref: 'abc', at: 1 }; // a rollback is only offered when there is somewhere to go back to
   saveLedger(cwd, l);
   assert.match(s.pre().hookSpecificOutput.permissionDecisionReason, /rollback/i);
 });
 
-test('piped check with failure markers counts as failure', () => {
+test('piped check with failure markers counts against the open error of that check', () => {
   const cwd = tmp();
   const s = sim(cwd);
+  s.fail();
+  s.edit();
   s.pass('npm test 2>&1 | tail -20', 'Tests: 3 failed, 4 passed\nError: expected 1 to be 2');
-  assert.equal(Object.values(loadLedger(cwd).entries)[0].count, 1);
+  const entries = Object.values(loadLedger(cwd).entries);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].count, 2);
+});
+
+test('piped check with no open error to attach to opens nothing and nudges', () => {
+  const cwd = tmp();
+  const s = sim(cwd);
+  const out = s.pass('npm test 2>&1 | tail -20', 'Tests: 3 failed, 4 passed\nError: expected 1 to be 2');
+  assert.deepEqual(loadLedger(cwd).entries, {});
+  assert.match(ctxOf(out), /hidden/);
 });
 
 test('non-check and interrupted commands ignored', () => {
@@ -153,9 +166,10 @@ test('non-piped success event with strong failure markers is not recorded as a p
 test('masked failing check (; echo) is a failure and never a known-good point', () => {
   const cwd = tmp();
   const s = sim(cwd);
+  s.fail(); s.edit();
   s.pass('npm test; echo done', '# tests 1\n# pass 0\n# fail 1\ndone');
   const l = loadLedger(cwd);
-  assert.equal(Object.values(l.entries)[0]?.count, 1);
+  assert.equal(Object.values(l.entries)[0]?.count, 2);
   assert.equal(l.good, null);
 });
 
@@ -180,13 +194,13 @@ test('a piped tail run of the same check lands on the same error', () => {
   assert.equal(entries[0].attempts[0].status, 'failed');
 });
 
-test('a piped run with no failure markers is neither failure nor pass, and nudges once', () => {
+test('a piped run with no failure markers is neither failure nor pass, and nudges every time', () => {
   const cwd = tmp();
   const s = sim(cwd);
   s.fail('npm test', FULL);
   const first = s.pass('npm test 2>&1 | grep -c ok', '0');
   assert.match(ctxOf(first), /pipe|tail|grep/i);
-  assert.equal(s.pass('npm test 2>&1 | grep -c ok', '0'), null); // only once per session
+  assert.match(ctxOf(s.pass('npm test 2>&1 | grep -c ok', '0')), /pipe|tail|grep/i);
   const l = loadLedger(cwd);
   assert.equal(Object.values(l.entries)[0].resolved, false);
   assert.equal(l.good, null);
@@ -215,6 +229,7 @@ test('rollback is offered in the history note too (block threshold raised)', () 
   s.fail();
   for (let i = 0; i < 3; i++) { s.edit(); s.fail(); }
   assert.doesNotMatch(ctxOf((s.edit(), s.fail())), /^$/);
+  const lg = loadLedger(cwd); lg.good = { ref: 'abc', at: 1 }; saveLedger(cwd, lg);
   s.edit();
   const out = s.fail(); // count 6 >= rollback 5
   assert.match(ctxOf(out), /rollback/i);

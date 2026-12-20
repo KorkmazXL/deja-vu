@@ -33,10 +33,10 @@ Déjà Vu runs as hooks, so it doesn't depend on Claude following instructions.
 | Claude edits files after a failure | The edits are recorded as an **attempt** against that error |
 | **The same error comes back (2nd time)** | Claude gets a short note: *"seen 2 times — already tried: `src/player.js` (null check) — failed because …"* |
 | **3rd time** | File edits — including shell commands that write files (`echo >`, `sed -i`, `tee`, `cp`, `python -c`…) — are **paused** until Claude writes a new root-cause hypothesis and says how it differs from every failed attempt |
-| **5th time** | Claude **offers you** a rollback to the last state where all checks passed. Nothing is rolled back without your yes |
+| **5th time** | If a known-good state exists, Claude **offers you** a rollback to it. Nothing is rolled back without your yes |
 | Next session | Unresolved repeat errors are announced at start — the memory survives |
 
-Everything stays in your project folder (`.dejavu/`). No cloud, no account, no API keys, no telemetry. If Déjà Vu itself hits a bug, it steps aside and never blocks your session.
+Everything stays in your project folder (`.dejavu/` at the root of your git repo, wherever Claude runs commands from). No cloud, no account, no API keys, no telemetry. If Déjà Vu itself hits a bug, it steps aside and never blocks your session.
 
 ## Install
 
@@ -59,7 +59,7 @@ Requires Node 18+ (already installed with Claude Code). Optional: git, for rollb
 
 ## Which commands count as checks?
 
-Tests, builds, linters and exports for most stacks: `npm/pnpm/yarn/bun test|build|lint`, `node --test`, `pytest`, `go test`, `cargo test|build`, `gradle`, `mvn`, `dotnet`, `tsc`, `eslint`, `jest`, `vitest`, `flutter`, `godot --headless`, `make test`, and more. Piped runs like `npm test 2>&1 | tail` are handled when the visible output still shows the failure; they're counted against the same error as the full run. When a pipe or a trailing `; …` hides both the exit code and the failure (`| grep -c ok`, a short `| tail`), Déjà Vu records nothing rather than guess, and tells Claude (once per session in each project) to run checks without the pipe.
+Tests, builds, linters and exports for most stacks: `npm/pnpm/yarn/bun test|build|lint`, `node --test`, `pytest`, `go test`, `cargo test|build`, `gradle`, `mvn`, `dotnet`, `tsc`, `eslint`, `jest`, `vitest`, `flutter`, `godot --headless`, `make test`, and more. Piped runs like `npm test 2>&1 | tail` are handled when the visible output still shows the failure; they're counted against the same error as the full run. When a pipe or a trailing `; …` hides both the exit code and the failure (`| grep -c ok`, a short `| tail`), Déjà Vu records nothing rather than guess, and tells Claude each time to run checks without the pipe. A piped or redirected run never opens a new error on its own; it only counts against that check's error that is already open.
 
 Add your own in `.dejavu/config.json`:
 
@@ -75,7 +75,7 @@ Add your own in `.dejavu/config.json`:
 
 ## Team mode
 
-By default the ledger stays out of git: Déjà Vu writes `.dejavu/.gitignore` for you. To share failed attempts with your whole team (and every agent), delete that file and commit `.dejavu/ledger.json`.
+By default the ledger stays out of git: Déjà Vu writes `.dejavu/.gitignore` for you, which still lets you commit `.dejavu/config.json`. To share failed attempts with your whole team (and every agent), add `!ledger.json` to that file and commit `.dejavu/ledger.json`.
 
 ## How rollback stays safe
 

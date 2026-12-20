@@ -81,3 +81,10 @@ test('heredoc bodies are data, not commands', () => {
   assert.equal(isCheckCommand(c2), true);
   assert.equal(exitCodeMasked(c2), false);
 });
+
+test('newlines separate commands', async () => {
+  const { checkKey } = await import('../lib/checks.mjs');
+  const c = "python3 - <<'EOF'\nprint(1)\nEOF\nnode --test > /tmp/t.log 2>&1";
+  assert.equal(checkKey(c), 'node --test');
+  assert.equal(exitCodeMasked('echo a\nnpm test'), false);
+});

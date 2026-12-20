@@ -5,6 +5,7 @@
 import { loadLedger, saveLedger, recordRethink, annotate, mute, forget } from '../lib/ledger.mjs';
 import { describeRollback, applyRollback } from '../lib/git.mjs';
 import { loadConfig } from '../lib/config.mjs';
+import { projectRoot } from '../lib/root.mjs';
 
 // `status | head` closes the pipe early: that's fine, not a crash.
 process.stdout.on('error', (e) => { if (e.code === 'EPIPE') process.exit(0); throw e; });
@@ -13,6 +14,7 @@ const argv = process.argv.slice(2);
 let cwd = process.cwd();
 const ci = argv.indexOf('--cwd');
 if (ci !== -1) { cwd = argv[ci + 1]; argv.splice(ci, 2); }
+cwd = projectRoot(cwd);
 const yes = argv.includes('--yes');
 const [cmd, ...rest] = argv.filter((a) => a !== '--yes');
 
