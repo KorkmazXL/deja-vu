@@ -127,3 +127,25 @@ test('hook script end to end prints JSON', () => {
   assert.equal(r.status, 0);
   assert.match(JSON.parse(r.stdout).hookSpecificOutput.additionalContext, /Déjà Vu/);
 });
+
+test('a block from an earlier session does not block a new session', () => {
+  const cwd = tmp();
+  let now = 0;
+  const h = (ev, sid) => handle({ cwd, session_id: sid, ...ev }, { cwd, now: ++now });
+  const fail = (sid) => h({ hook_event_name: 'PostToolUseFailure', tool_name: 'Bash', tool_input: { command: 'npm test' }, error: ERR }, sid);
+  const edit = (sid) => h({ hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: path.join(cwd, 'a.js'), new_string: 'x' } }, sid);
+  const pre = (sid) => h({ hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: { file_path: path.join(cwd, 'a.js') } }, sid);
+  fail('s1'); edit('s1'); fail('s1'); edit('s1'); fail('s1');
+  assert.ok(denied(pre('s1')));
+  assert.equal(pre('s2'), null); // new session, unrelated work
+  edit('s2'); fail('s2'); // same error returns in the new session
+  assert.ok(denied(pre('s2')));
+});
+
+test('non-piped success event with strong failure markers is not recorded as a pass', () => {
+  const cwd = tmp();
+  const s = sim(cwd);
+  s.fail(); s.edit();
+  s.pass('npm test', 'Tests: 2 failed, 5 passed');
+  assert.equal(Object.values(loadLedger(cwd).entries)[0].resolved, false);
+});

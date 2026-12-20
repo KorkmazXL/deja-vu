@@ -28,3 +28,9 @@ test('looksFailed', () => {
   assert.equal(looksFailed('All 7 passed'), false);
   assert.equal(looksFailed('0 failed, 7 passed'), false);
 });
+test('strong mode ignores logged errors in passing runs', () => {
+  const passingWithLogs = 'console.error: Error: mocked failure\nTests: 12 passed';
+  assert.equal(looksFailed(passingWithLogs, { strong: true }), false);
+  assert.equal(looksFailed('Tests: 2 failed, 5 passed', { strong: true }), true);
+  assert.equal(looksFailed('BUILD FAILED in 3s', { strong: true }), true);
+});
