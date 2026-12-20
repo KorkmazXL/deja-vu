@@ -1,20 +1,54 @@
 #!/usr/bin/env node
-// Déjà Vu command line, used by the /deja-vu:* commands and by Claude.
+// Déjà Vu command line, used by the /deja-vu:* skills and by Claude.
 //   status | rethink <id|active> <text> | annotate <id> <n> <why>
 //   rollback-info | rollback-apply --yes | mute <id> | forget <id>      [--cwd dir]
 import { loadLedger, saveLedger, recordRethink, annotate, mute, forget } from '../lib/ledger.mjs';
 import { describeRollback, applyRollback } from '../lib/git.mjs';
+import { loadConfig } from '../lib/config.mjs';
+
+// `status | head` closes the pipe early: that's fine, not a crash.
+process.stdout.on('error', (e) => { if (e.code === 'EPIPE') process.exit(0); throw e; });
 
 const argv = process.argv.slice(2);
 let cwd = process.cwd();
 const ci = argv.indexOf('--cwd');
 if (ci !== -1) { cwd = argv[ci + 1]; argv.splice(ci, 2); }
 const yes = argv.includes('--yes');
-const args = argv.filter((a) => a !== '--yes');
-const [cmd, ...rest] = args;
+const [cmd, ...rest] = argv.filter((a) => a !== '--yes');
 
-// `status | head` closes the pipe early: that's fine, not a crash.
-process.stdout.on('error', (e) => { if (e.code === 'EPIPE') process.exit(0); throw e; });
+const M = {
+  en: {
+    empty: 'No repeated errors recorded yet.', open: 'OPEN', resolved: 'resolved', muted: 'muted',
+    hyp: 'hypothesis', good: 'Last known-good point: {ref} ({ago})',
+    m: '{n}m ago', h: '{n}h ago', d: '{n}d ago',
+    rethinkUsage: 'usage: rethink <id|active> "<new root-cause hypothesis>"', unknown: 'unknown id {id}',
+    rethinkOk: 'Recorded. Edits are unblocked for {id} until it fails again.',
+    annotateUsage: 'usage: annotate <id> <attempt-number> "<why it failed>"', saved: 'Saved.',
+    mutedOk: 'Muted {id}.', forgotOk: 'Forgot {id}.',
+    noGood: 'No known-good point yet (it is recorded when a check passes inside a git repository).',
+    noGit: 'No known-good point usable here (git not available).',
+    wouldChange: 'Rolling back would change:', noDiff: '(no differences)',
+    refuse: 'Refusing: rollback needs --yes, and only after the user agreed.', noGoodApply: 'No known-good point recorded.',
+    rolled: 'Rolled back to {ref}. Your previous state is saved; to bring it back: git restore --source={backup} --worktree -- .',
+  },
+  tr: {
+    empty: 'Henüz tekrar eden hata kaydı yok.', open: 'AÇIK', resolved: 'çözüldü', muted: 'susturuldu',
+    hyp: 'tahmin', good: 'Son sağlam nokta: {ref} ({ago})',
+    m: '{n} dk önce', h: '{n} sa önce', d: '{n} gün önce',
+    rethinkUsage: 'kullanım: rethink <id|active> "<yeni kök neden tahmini>"', unknown: 'bilinmeyen kimlik {id}',
+    rethinkOk: 'Kaydedildi. {id} tekrar başarısız olana kadar düzenlemeler serbest.',
+    annotateUsage: 'kullanım: annotate <id> <deneme-no> "<neden olmadı>"', saved: 'Kaydedildi.',
+    mutedOk: '{id} susturuldu.', forgotOk: '{id} silindi.',
+    noGood: 'Henüz sağlam nokta yok (bir git deposunda kontrol geçince kaydedilir).',
+    noGit: 'Burada kullanılabilir sağlam nokta yok (git yok).',
+    wouldChange: 'Geri almak şunları değiştirir:', noDiff: '(fark yok)',
+    refuse: 'Reddedildi: geri alma --yes ister, o da yalnızca kullanıcı onayladıktan sonra.', noGoodApply: 'Kayıtlı sağlam nokta yok.',
+    rolled: '{ref} hâline geri alındı. Önceki durum saklandı; geri getirmek için: git restore --source={backup} --worktree -- .',
+  },
+};
+const lang = loadConfig(cwd).language;
+const T = (k, v = {}) => (M[lang]?.[k] ?? M.en[k]).replace(/\{(\w+)\}/g, (_, x) => String(v[x] ?? ''));
+
 const out = (s) => process.stdout.write(s + '\n');
 const die = (s) => { process.stderr.write(s + '\n'); process.exit(1); };
 
@@ -22,64 +56,65 @@ const l = loadLedger(cwd);
 const resolveId = (id) => (id === 'active' || !id ? l.active : id);
 const ago = (t) => {
   const m = Math.round((Date.now() - t) / 60000);
-  return m < 60 ? `${m}m ago` : m < 2880 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`;
+  return m < 60 ? T('m', { n: m }) : m < 2880 ? T('h', { n: Math.round(m / 60) }) : T('d', { n: Math.round(m / 1440) });
 };
+const goodLine = () => T('good', { ref: l.good.ref.slice(0, 10), ago: ago(l.good.at) });
 
 switch (cmd) {
   case 'status': {
     const list = Object.values(l.entries).sort((a, b) => b.lastAt - a.lastAt);
-    if (!list.length) { out('No repeated errors recorded yet.'); break; }
+    if (!list.length) { out(T('empty')); break; }
     for (const e of list) {
-      const state = e.resolved ? 'resolved' : e.muted ? 'muted' : 'OPEN';
+      const state = e.resolved ? T('resolved') : e.muted ? T('muted') : T('open');
       out(`${e.id === l.active ? '▶' : ' '} ${e.id}  ×${e.count}  ${state}  ${ago(e.lastAt)}  ${e.label}`);
       e.attempts.forEach((a, i) => {
         if (a.status === 'open' && !a.files.length) return;
         out(`     #${i + 1} ${a.status.padEnd(6)} ${a.files.join(', ')}${a.why ? `  — ${a.why}` : ''}`);
       });
-      for (const h of e.hypotheses || []) out(`     hypothesis @${h.atCount}: ${h.text}`);
+      for (const h of e.hypotheses || []) out(`     ${T('hyp')} @${h.atCount}: ${h.text}`);
     }
-    if (l.good) out(`\nLast known-good point: ${l.good.ref.slice(0, 10)} (${ago(l.good.at)})`);
+    if (l.good) out(`\n${goodLine()}`);
     break;
   }
   case 'rethink': {
     const [id, ...text] = rest;
     const real = resolveId(id);
     const hyp = text.join(' ').trim();
-    if (!real || !hyp) die('usage: rethink <id|active> "<new root-cause hypothesis>"');
-    if (!recordRethink(l, real, hyp, Date.now())) die(`unknown id ${real}`);
+    if (!real || !hyp) die(T('rethinkUsage'));
+    if (!recordRethink(l, real, hyp, Date.now())) die(T('unknown', { id: real }));
     saveLedger(cwd, l);
-    out(`Recorded. Edits are unblocked for ${real} until it fails again.`);
+    out(T('rethinkOk', { id: real }));
     break;
   }
   case 'annotate': {
     const [id, n, ...why] = rest;
-    if (!annotate(l, resolveId(id), Number(n) - 1, why.join(' '))) die('usage: annotate <id> <attempt-number> "<why it failed>"');
+    if (!annotate(l, resolveId(id), Number(n) - 1, why.join(' '))) die(T('annotateUsage'));
     saveLedger(cwd, l);
-    out('Saved.');
+    out(T('saved'));
     break;
   }
   case 'mute':
   case 'forget': {
     const id = resolveId(rest[0]);
     const ok = cmd === 'mute' ? mute(l, id) : forget(l, id);
-    if (!ok) die(`unknown id ${rest[0]}`);
+    if (!ok) die(T('unknown', { id: rest[0] }));
     saveLedger(cwd, l);
-    out(cmd === 'mute' ? `Muted ${id}.` : `Forgot ${id}.`);
+    out(T(cmd === 'mute' ? 'mutedOk' : 'forgotOk', { id }));
     break;
   }
   case 'rollback-info': {
-    if (!l.good) { out('No known-good point yet (it is recorded when a check passes inside a git repository).'); break; }
+    if (!l.good) { out(T('noGood')); break; }
     const diff = describeRollback(cwd, l.good.ref);
-    if (diff === null) { out('No known-good point usable here (git not available).'); break; }
-    out(`Last known-good point: ${l.good.ref.slice(0, 10)} (${ago(l.good.at)}).\nRolling back would change:\n${diff}`);
+    if (diff === null) { out(T('noGit')); break; }
+    out(`${goodLine()}\n${T('wouldChange')}\n${diff === '(no differences)' ? T('noDiff') : diff}`);
     break;
   }
   case 'rollback-apply': {
-    if (!yes) die('Refusing: rollback needs --yes, and only after the user agreed.');
-    if (!l.good) die('No known-good point recorded.');
+    if (!yes) die(T('refuse'));
+    if (!l.good) die(T('noGoodApply'));
     try {
       const { backup } = applyRollback(cwd, l.good.ref);
-      out(`Rolled back tracked files to ${l.good.ref.slice(0, 10)}. Your previous state is saved: git restore --source=${backup} --worktree -- .`);
+      out(T('rolled', { ref: l.good.ref.slice(0, 10), backup }));
     } catch (e) {
       die(String(e.message || e));
     }

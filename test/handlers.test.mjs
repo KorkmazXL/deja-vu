@@ -220,3 +220,15 @@ test('rollback is offered in the history note too (block threshold raised)', () 
   assert.match(ctxOf(out), /rollback/i);
   assert.match(ctxOf(out), /ask the user/i);
 });
+
+test('a check chained with Déjà Vu\'s own CLI: output is not trusted, nudge instead', () => {
+  const cwd = tmp();
+  const s = sim(cwd);
+  s.fail('npm test', FULL);
+  const cmd = 'npm test; node "/root/.claude/plugins/cache/deja-vu/deja-vu/0.2.0/scripts/cli.mjs" status';
+  const out = s.pass(cmd, '# fail 0\n▶ e510  ×1  OPEN  Expected …\n     #1 failed m.js');
+  assert.match(ctxOf(out), /pipe|trailing|hidden/i);
+  const e = Object.values(loadLedger(cwd).entries)[0];
+  assert.equal(e.count, 1);
+  assert.equal(e.resolved, false);
+});

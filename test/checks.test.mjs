@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isCheckCommand, looksFailed } from '../lib/checks.mjs';
+import { isCheckCommand, looksFailed, exitCodeMasked } from '../lib/checks.mjs';
 
 const yes = [
   'npm test', 'npm run build', 'pnpm test', 'yarn build', 'pytest -x', 'python -m pytest',
@@ -69,4 +69,15 @@ test('node --test is a check (plain, with files, with flags)', () => {
     assert.equal(isCheckCommand(c), true, c);
   assert.equal(isCheckCommand('node server.js'), false);
   assert.equal(isCheckCommand('node -e "1"'), false);
+});
+
+test('heredoc bodies are data, not commands', () => {
+  const c = "cat > notes.md <<'EOF'\nrun npm test; then echo done | tail\nEOF";
+  assert.equal(isCheckCommand(c), false);
+  const py = "python3 - <<'PY'\nx = 1; npm test\nPY";
+  assert.equal(isCheckCommand(py), false);
+  assert.equal(exitCodeMasked("python3 - <<'PY'\na = 1; b = 2\nPY"), false);
+  const c2 = "python3 - <<EOF\nprint('pytest -x')\nEOF\nnpm test";
+  assert.equal(isCheckCommand(c2), true);
+  assert.equal(exitCodeMasked(c2), false);
 });

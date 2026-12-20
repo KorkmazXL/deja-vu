@@ -69,3 +69,18 @@ test('status piped into head does not crash with EPIPE', async () => {
   const r = spawnSync('bash', ['-c', `node "${CLI}" status --cwd "${cwd}" | head -1`], { encoding: 'utf8' });
   assert.doesNotMatch(r.stderr, /EPIPE|Error/);
 });
+
+test('CLI speaks Turkish when configured, and prints the known-good line once', () => {
+  const cwd = tmp();
+  seed(cwd);
+  fs.writeFileSync(path.join(cwd, '.dejavu', 'config.json'), '{"language":"tr"}');
+  const l = loadLedger(cwd);
+  l.good = { ref: 'abcdef1234567', at: Date.now() };
+  fs.writeFileSync(path.join(cwd, '.dejavu', 'ledger.json'), JSON.stringify(l));
+  const st = cli(cwd, 'status').stdout;
+  assert.match(st, /Son sağlam nokta: abcdef1234/);
+  assert.match(st, /AÇIK/);
+  const info = cli(cwd, 'rollback-info').stdout;
+  assert.equal((info.match(/sağlam nokta/gi) || []).length, 1);
+  assert.match(cli(tmp(), 'status').stdout, /No repeated errors/);
+});
