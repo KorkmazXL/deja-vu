@@ -3,7 +3,19 @@
   "displayName": "Déjà Vu",
   "version": "0.1.0",
   "description": "Claude never tries the same failed fix twice. Remembers every fix that failed for each error, across sessions, and stops the loop.",
-  "author": { "name": "471 Game", "email": "471G4me@gmail.com" },
+  "author": {
+    "name": "471 Game",
+    "email": "471G4me@gmail.com"
+  },
   "license": "MIT",
-  "keywords": ["debugging", "loops", "hooks", "memory", "productivity", "vibe-coding"]
+  "keywords": [
+    "debugging",
+    "loops",
+    "hooks",
+    "memory",
+    "productivity",
+    "vibe-coding"
+  ],
+  "repository": "https://github.com/KorkmazXL/deja-vu",
+  "homepage": "https://github.com/KorkmazXL/deja-vu"
 }

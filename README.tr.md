@@ -18,7 +18,7 @@ Her şey proje klasöründe (`.dejavu/`) kalır. Bulut, hesap, API anahtarı ya 
 ## Kurulum
 
 ```
-/plugin marketplace add 471Game/deja-vu
+/plugin marketplace add KorkmazXL/deja-vu
 /plugin install deja-vu@deja-vu
 ```
 

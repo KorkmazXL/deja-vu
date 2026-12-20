@@ -41,7 +41,7 @@ Everything stays in your project folder (`.dejavu/`). No cloud, no account, no A
 ## Install
 
 ```
-/plugin marketplace add 471Game/deja-vu
+/plugin marketplace add KorkmazXL/deja-vu
 /plugin install deja-vu@deja-vu
 ```
 
