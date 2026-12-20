@@ -50,3 +50,16 @@ test('exitCodeMasked: pipes and trailing commands hide the exit code', async () 
   assert.equal(exitCodeMasked('cd app && npm test'), false);
   assert.equal(exitCodeMasked('npm test'), false);
 });
+
+test('quoted code is not a command: node -e with "npm test" and ; inside', async () => {
+  const { checkKey } = await import('../lib/checks.mjs');
+  const c = `node -e "const l=require('./.dejavu/ledger.json'); console.log(l.check === 'npm test')"`;
+  assert.equal(isCheckCommand(c), false);
+  const { exitCodeMasked } = await import('../lib/checks.mjs');
+  assert.equal(exitCodeMasked(`node -e "a(); b()"`), false);
+  assert.equal(isCheckCommand('cat .dejavu/ledger.json | grep npm test'), false);
+  assert.equal(checkKey('npm test 2>&1 | tail -20'), 'npm test');
+  assert.equal(checkKey('cd app && npm test'), 'npm test');
+  assert.equal(checkKey('npm test; echo done'), 'npm test');
+  assert.equal(checkKey('npx jest --ci 2>&1 | grep -E "fail"'), 'npx jest --ci');
+});

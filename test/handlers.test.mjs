@@ -165,3 +165,44 @@ test('attempts are numbered from 1 in notes', () => {
   s.fail(); s.edit();
   assert.match(ctxOf(s.fail()), /\n1\. edited/);
 });
+
+const FULL = 'Exit code 1\nnot ok 1 - add\n  error: |-\n    Expected values to be strictly equal:\n    -1 !== 5\n# fail 1';
+
+test('a piped tail run of the same check lands on the same error', () => {
+  const cwd = tmp();
+  const s = sim(cwd);
+  s.fail('npm test', FULL);
+  s.edit();
+  s.pass('npm test 2>&1 | tail -3', '# tests 1\n# pass 0\n# fail 1');
+  const entries = Object.values(loadLedger(cwd).entries);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].count, 2);
+  assert.equal(entries[0].attempts[0].status, 'failed');
+});
+
+test('a piped run with no failure markers is neither failure nor pass, and nudges once', () => {
+  const cwd = tmp();
+  const s = sim(cwd);
+  s.fail('npm test', FULL);
+  const first = s.pass('npm test 2>&1 | grep -c ok', '0');
+  assert.match(ctxOf(first), /pipe|tail|grep/i);
+  assert.equal(s.pass('npm test 2>&1 | grep -c ok', '0'), null); // only once per session
+  const l = loadLedger(cwd);
+  assert.equal(Object.values(l.entries)[0].resolved, false);
+  assert.equal(l.good, null);
+});
+
+test('a plain pass resolves errors recorded from piped variants of the same check', () => {
+  const cwd = tmp();
+  const s = sim(cwd);
+  s.pass('npm test 2>&1 | tail -30', 'not ok 1 - add\nTypeError: boom\n# fail 1');
+  s.pass('npm test', '# pass 1\n# fail 0');
+  assert.ok(Object.values(loadLedger(cwd).entries).every((e) => e.resolved));
+});
+
+test('reading the ledger with node -e is never recorded', () => {
+  const cwd = tmp();
+  const s = sim(cwd);
+  s.pass(`node -e "const l=require('./.dejavu/ledger.json'); console.log(l.check==='npm test')"`, 'Error: boom\n# fail 1');
+  assert.deepEqual(loadLedger(cwd).entries, {});
+});

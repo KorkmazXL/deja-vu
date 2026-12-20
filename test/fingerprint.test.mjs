@@ -65,3 +65,8 @@ test('empty-output failures are keyed by command, not merged', () => {
   assert.notEqual(a.id, b.id);
   assert.match(a.label, /npm test/);
 });
+
+test('a summary-only output never becomes the label', () => {
+  const { label } = fingerprint('# tests 1\n# pass 0\n# fail 1', '/p', 'npm test 2>&1 | tail -3');
+  assert.doesNotMatch(label, /^# fail/);
+});
